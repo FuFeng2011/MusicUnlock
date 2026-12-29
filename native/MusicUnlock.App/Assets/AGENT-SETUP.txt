@@ -1,0 +1,18 @@
+请把「音乐解锁」技能安装到我当前使用的这个 AI 工具里。
+
+技能源文件在本机：
+{{APP_DIR}}\agent-skill\SKILL.md
+{{APP_DIR}}\agent-skill\scripts\run.ps1
+
+请按顺序做三件事：
+1. 判断这个 AI 工具读取用户级技能的位置，只写入对应的一个目录：
+   - DSH：%USERPROFILE%\.dsh\skills\music-unlock\
+   - Codex：%USERPROFILE%\.codex\skills\music-unlock\
+   - Claude Code：%USERPROFILE%\.claude\skills\music-unlock\
+   - ZCode：%USERPROFILE%\.zcode\skills\music-unlock\
+   - 遵循 AGENTS.md 的通用工具：%USERPROFILE%\.agents\skills\music-unlock\
+   若不确定，就按当前工具实际读取的 skills 目录来。不要动其他工具的目录，不要改注册表或系统设置。
+2. 把上面两个源文件复制过去，保持 SKILL.md 与 scripts\run.ps1 的相对位置；已有同名文件则覆盖为这一份。
+3. 运行 "{{APP_DIR}}\agent-skill\scripts\run.ps1" capabilities --json，确认输出含 "version" 与 "input_formats"，且版本号为 2.0.0。
+
+完成后告诉我装到了哪个目录、自检是否通过。

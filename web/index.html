@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音乐解锁</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F3F3F3; --bg2:#E8EEF5; --card:#FFFFFF; --card-border:rgba(0,0,0,.07);
+  --txt:#1A1A1A; --sub:#5E5E5E;
+  --accent:#0F6CBD; --accent-soft:rgba(15,108,189,.08);
+  --btn:#FBFBFB; --btn-hover:#F0F0F0; --btn-border:rgba(0,0,0,.12); --drop-border:rgba(0,0,0,.2);
+  --row:rgba(0,0,0,.035); --badge-bg:rgba(0,0,0,.06); --badge-txt:#3D3D3D;
+  --ok:#0F7B0F; --err:#B10E1C; --err-soft:rgba(177,14,28,.06); --ring-track:rgba(0,0,0,.12);
+  --shadow:0 2px 4px rgba(0,0,0,.04),0 1px 2px rgba(0,0,0,.03);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#1E1E1E; --bg2:#232A33; --card:#2B2B2B; --card-border:rgba(255,255,255,.06);
+    --txt:#FFFFFF; --sub:#C8C8C8;
+    --accent:#479EF5; --accent-soft:rgba(71,158,245,.14);
+    --btn:rgba(255,255,255,.06); --btn-hover:rgba(255,255,255,.1); --btn-border:rgba(255,255,255,.1); --drop-border:rgba(255,255,255,.22);
+    --row:rgba(255,255,255,.045); --badge-bg:rgba(255,255,255,.08); --badge-txt:#D6D6D6;
+    --ok:#6CCB5F; --err:#FF99A4; --err-soft:rgba(255,153,164,.08); --ring-track:rgba(255,255,255,.16);
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font:14px/1.6 "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  color:var(--txt); background:linear-gradient(160deg,var(--bg),var(--bg2)) fixed;
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+::-webkit-scrollbar{width:10px}
+::-webkit-scrollbar-thumb{background:var(--badge-bg);border-radius:5px}
+.page{max-width:760px;margin:0 auto;padding:36px 28px 20px;min-height:100%;display:flex;flex-direction:column}
+.head h1{margin:0;font:600 28px/1.3 "Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI",sans-serif;letter-spacing:.2px}
+.head .sub{margin:6px 0 0;color:var(--sub)}
+.card{margin-top:22px;flex:1;background:var(--card);border:1px solid var(--card-border);border-radius:8px;box-shadow:var(--shadow);padding:24px}
+.drop{
+  border:1.5px dashed var(--drop-border);border-radius:8px;padding:40px 24px;text-align:center;cursor:pointer;user-select:none;outline:none;
+  transition:background .15s,border-color .15s;
+}
+.drop:hover,.drop:focus-visible{background:var(--row)}
+.drop.drag{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+.drop svg{width:40px;height:40px;stroke:var(--accent)}
+.drop-title{margin-top:12px;font-size:16px;font-weight:600}
+.drop-hint{margin-top:4px;color:var(--sub)}
+.formats{margin:14px 2px 0;color:var(--sub)}
+.list{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.row{
+  display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 14px;border-radius:6px;background:var(--row);
+  animation:rowIn .25s cubic-bezier(.2,.8,.2,1);
+}
+.row.err{background:var(--err-soft)}
+@keyframes rowIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.badge{flex:none;min-width:52px;text-align:center;font-size:13px;font-weight:600;letter-spacing:.4px;padding:2px 8px;border-radius:4px;background:var(--badge-bg);color:var(--badge-txt)}
+.info{flex:1;min-width:0}
+.fname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status.ok{color:var(--ok)}
+.status.err{color:var(--err);white-space:normal}
+.ring{flex:none;width:20px;height:20px;border-radius:50%;border:2.5px solid var(--ring-track);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.state{flex:none;width:20px;height:20px;display:grid;place-items:center}
+.state svg{width:20px;height:20px}
+.summary{margin-top:14px;min-height:22px;color:var(--sub)}
+.summary b{color:var(--txt);font-weight:600}
+.summary .ok{color:var(--ok);font-weight:600}
+.summary .err{color:var(--err);font-weight:600}
+.foot{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.save{display:flex;align-items:center;gap:10px;flex:1 1 320px;min-width:0}
+.save-label{color:var(--sub);flex:none}
+.save-path{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actions{display:flex;gap:10px;flex:none}
+.btn{
+  font:inherit;font-weight:600;color:var(--txt);min-height:44px;padding:0 18px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--btn-border);background:var(--btn);transition:background .15s,transform .1s;
+}
+.btn:hover{background:var(--btn-hover)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.version{margin-top:18px;display:flex;justify-content:flex-end;align-items:center;gap:16px;color:var(--sub);font-size:13px}
+.link{font:inherit;color:var(--sub);background:none;border:0;padding:0;min-height:44px;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none}
+.link:hover,.link:focus-visible{color:var(--accent);text-decoration:underline}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.38);display:grid;place-items:center;padding:24px;z-index:10}
+.mask[hidden]{display:none}
+.sheet{width:100%;max-width:680px;max-height:86vh;overflow:auto;background:var(--card);border:1px solid var(--card-border);border-radius:8px;box-shadow:var(--shadow);padding:24px}
+.sheet h2{margin:0;font-size:18px;font-weight:600;line-height:1.4}
+.sheet p{margin:8px 0 16px;color:var(--sub)}
+.faq h3{margin:16px 0 4px;font-size:14px;font-weight:600;line-height:1.6;color:var(--txt)}
+.faq h3:first-child{margin-top:0}
+.faq p{margin:0;color:var(--sub)}
+.setup{margin:0;padding:14px;border-radius:6px;background:var(--row);font:13px/1.65 "Segoe UI","Microsoft YaHei UI",Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:46vh;overflow:auto;user-select:text}
+.sheet-actions{margin-top:16px;display:flex;justify-content:flex-end;gap:10px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <h1>音乐解锁</h1>
+    <p class="sub">把加密音乐变回普通音频。全程在本机完成，不上传。</p>
+  </header>
+
+  <section class="card">
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="选择或拖入加密音乐文件">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <div class="drop-title">把加密音乐拖到这里</div>
+      <div class="drop-hint">或点这里选择文件，可一次选多个</div>
+    </div>
+    <p class="formats">支持网易云、酷狗、QQ 音乐、酷我、喜马拉雅的加密文件</p>
+    <div class="list" id="list"></div>
+    <div class="summary" id="summary" aria-live="polite"></div>
+  </section>
+
+  <footer class="foot">
+    <div class="save">
+      <span class="save-label">保存到</span>
+      <span class="save-path" id="savePath"></span>
+      <button class="btn" id="pickBtn">更改…</button>
+    </div>
+    <div class="actions">
+      <button class="btn" id="openBtn" disabled>打开输出文件夹</button>
+      <button class="btn" id="clearBtn" disabled>清空</button>
+    </div>
+  </footer>
+  <div class="version"><button class="link" id="helpLink" type="button">疑难解答</button><button class="link" id="agentLink" type="button">Agent接入</button><span id="version"></span></div>
+</main>
+<input type="file" id="picker" multiple accept=".ncm,.kgm,.kgma,.kge,.vpr,.kgg,.kwm,.xm,.x2m,.x3m,.mgg,.mgg0,.mggl,.mgg1,.mflac,.mflac0,.mflac1,.mmp4,.qmcflac,.qmcogg,.qmc0,.qmc2,.qmc3,.qmc4,.qmc6,.qmc8,.bkcmp3,.bkcm4a,.bkcflac,.bkcwav,.bkcape,.bkcogg,.bkcwma,.tkm,.666c6163,.6d7033,.6f6767,.6d3461,.776176,.flac,.mp3,.ogg,.m4a,.aac,.wav,.dff" style="display:none">
+<div class="mask" id="mask" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle">Agent 接入</h2>
+    <div id="agentPane">
+      <p>把下面这段发给任意 AI，它会自动添加音乐解锁技能。</p>
+      <pre class="setup" id="setupText"></pre>
+    </div>
+    <div id="helpPane" hidden>
+      <p>遇到下面这些提示，按对应步骤做一次，再重新拖入文件。</p>
+      <div class="faq">
+        <div class="faq-item"><h3>酷狗：找不到密钥库，或没有这首歌的密钥</h3><p>先用酷狗音乐把这首歌下载到电脑上。下载期间不要清理酷狗的下载和缓存，下载完成后回来把原来的文件重新拖进窗口。</p></div>
+        <div class="faq-item"><h3>QQ 音乐：这个文件里没有自带密钥</h3><p>先用 QQ 音乐把这首歌下载到电脑上，下载完成后回来把原来的文件重新拖进窗口。</p></div>
+        <div class="faq-item"><h3>QQ 音乐：最新版加密文件解不开</h3><p>这类文件需要 QQ 音乐本机的密钥。请用 QQ 音乐下载这首歌，再从下载好的文件重新试一次；如果仍提示失败，说明这个文件暂时无法离线解开。</p></div>
+        <div class="faq-item"><h3>提示解密失败，或解出来的文件播不了</h3><p>确认文件来自上面这些音乐软件，没有被改名、压缩或截断。重新下载一次，再把新文件拖进窗口。</p></div>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" id="copyBtn" type="button">复制</button>
+      <button class="btn" id="closeBtn" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const drop = $('#drop'), picker = $('#picker'), list = $('#list'), summary = $('#summary');
+const openBtn = $('#openBtn'), clearBtn = $('#clearBtn'), pickBtn = $('#pickBtn'), savePath = $('#savePath');
+const agentLink = $('#agentLink'), helpLink = $('#helpLink'), mask = $('#mask'), setupText = $('#setupText'), copyBtn = $('#copyBtn'), closeBtn = $('#closeBtn');
+const sheetTitle = $('#sheetTitle'), agentPane = $('#agentPane'), helpPane = $('#helpPane');
+const QQ_EXTS = 'mgg mgg0 mggl mgg1 mflac mflac0 mflac1 mmp4 qmcflac qmcogg qmc0 qmc2 qmc3 qmc4 qmc6 qmc8 bkcmp3 bkcm4a bkcflac bkcwav bkcape bkcogg bkcwma tkm 666c6163 6d7033 6f6767 6d3461 776176'.split(' ');
+const KNOWN_EXTS = new Set(['ncm','kgm','kgma','kge','vpr','kgg','kwm','xm','x2m','x3m', ...QQ_EXTS]);
+const FAKE_SUFFIXES = new Set(['mp3','flac','ogg','m4a','aac','wav','dff']);
+// 与 core._normalize_name 一致：手机端可能在 song.kgg 后再追加 .flac 伪装后缀。
+function formatExt(name){
+  const parts = name.toLowerCase().split('.');
+  while(parts.length > 2 && FAKE_SUFFIXES.has(parts[parts.length-1]) && KNOWN_EXTS.has(parts[parts.length-2])) parts.pop();
+  return parts.length > 1 ? parts.pop() : '';
+}
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+const CHECK = '<span class="state"><svg viewBox="0 0 20 20" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8.5"/><path d="M6 10.5l2.8 2.8L14.5 7.5"/></svg></span>';
+const WARN  = '<span class="state"><svg viewBox="0 0 20 20" fill="none" stroke="var(--err)" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="8.5"/><path d="M10 5.5v5.5"/><circle cx="10" cy="14.3" r=".7" fill="var(--err)" stroke="none"/></svg></span>';
+
+/* 选择文件：点击、触屏、拖放到窗口任意位置都可以 */
+drop.addEventListener('click', () => picker.click());
+drop.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); picker.click(); } });
+picker.addEventListener('change', () => { addFiles([...picker.files]); picker.value = ''; });
+let dragDepth = 0;
+document.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; drop.classList.add('drag'); });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('dragleave', () => { if(--dragDepth <= 0){ dragDepth = 0; drop.classList.remove('drag'); } });
+document.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; drop.classList.remove('drag'); addFiles([...e.dataTransfer.files]); });
+
+/* 解密队列：一次拖多个也按顺序处理，处理中再拖进来的会排队 */
+let queue = [], busy = false;
+function addFiles(files){
+  const ok = files.filter(f => KNOWN_EXTS.has(formatExt(f.name)));
+  if(!ok.length){ flash('这些文件不是支持的加密音乐格式'); return; }
+  queue.push(...ok);
+  if(!busy) pump();
+}
+function addRow(name, ext){
+  const el = document.createElement('div');
+  el.className = 'row';
+  el.innerHTML = '<span class="badge">' + ext.toUpperCase() + '</span>' +
+    '<div class="info"><div class="fname">' + esc(name) + '</div><div class="status">解密中…</div></div><span class="ring" aria-label="解密中"></span>';
+  list.appendChild(el);
+  el.scrollIntoView({block:'nearest'});
+  return el;
+}
+async function pump(){
+  busy = true; clearBtn.disabled = true;
+  while(queue.length){
+    const f = queue.shift(), el = addRow(f.name, formatExt(f.name));
+    try{
+      const r = await fetch('/api/convert?name=' + encodeURIComponent(f.name), {method:'PUT', body: await f.arrayBuffer()});
+      const j = await r.json();
+      if(!r.ok || j.status === 'error') throw new Error(j.error || '解密失败');
+      const s = el.querySelector('.status');
+      s.textContent = '已保存为 ' + j.name + (j.cover ? '（含封面）' : '');
+      s.classList.add('ok');
+      el.querySelector('.ring').outerHTML = CHECK;
+    }catch(err){
+      const msg = err && err.message;
+      el.classList.add('err');
+      const s = el.querySelector('.status');
+      s.textContent = msg && /[\u4e00-\u9fff]/.test(msg) ? msg : '解密失败，请重试';
+      s.classList.add('err');
+      el.querySelector('.ring').outerHTML = WARN;
+    }
+    refreshSummary();
+  }
+  busy = false;
+  refreshSummary();
+}
+
+let flashTimer;
+function flash(msg){
+  summary.innerHTML = '<span class="err">' + esc(msg) + '</span>';
+  clearTimeout(flashTimer); flashTimer = setTimeout(refreshSummary, 3000);
+}
+async function refreshSummary(){
+  try{
+    const s = await (await fetch('/api/status')).json();
+    openBtn.disabled = s.ok === 0;
+    clearBtn.disabled = busy || s.total === 0;
+    const waiting = s.total - s.done;
+    summary.innerHTML = s.total ? '共 <b>' + s.total + '</b> 个 · 成功 <span class="ok">' + s.ok + '</span>' +
+      (s.fail ? ' · 失败 <span class="err">' + s.fail + '</span>' : '') +
+      (waiting ? ' · 解密中 <b>' + waiting + '</b>' : '') : '';
+  }catch(e){}
+}
+
+/* 保存位置：桌面版弹出系统文件夹选择框；浏览器调试时手动输入路径 */
+pickBtn.addEventListener('click', async () => {
+  let dir = null;
+  const desktop = !!(window.pywebview && window.pywebview.api);
+  try{ if(desktop) dir = await window.pywebview.api.pick_folder(); }catch(e){}
+  if(!dir){ if(desktop) return; dir = window.prompt('保存到哪个文件夹？请输入完整路径', savePath.textContent); }
+  if(!dir) return;
+  try{
+    const r = await fetch('/api/config', {method:'POST', body: JSON.stringify({out_dir: dir})});
+    const j = await r.json();
+    if(!r.ok || j.status === 'error') throw new Error(j.error);
+    savePath.textContent = savePath.title = j.out_dir;
+  }catch(err){ flash('无法保存到这个文件夹，请换一个试试'); }
+});
+openBtn.addEventListener('click', () => fetch('/api/open'));
+clearBtn.addEventListener('click', async () => { list.innerHTML = ''; await fetch('/api/clear', {method:'POST'}); refreshSummary(); });
+
+/* 弹窗：Agent 接入与疑难解答共用同一张卡片 */
+let lastTrigger = agentLink;
+function closeSheet(){ mask.hidden = true; lastTrigger.focus(); }
+agentLink.addEventListener('click', async () => {
+  lastTrigger = agentLink;
+  sheetTitle.textContent = 'Agent 接入';
+  agentPane.hidden = false; helpPane.hidden = true; copyBtn.hidden = false;
+  try{ setupText.textContent = await (await fetch('/api/agent-setup')).text(); }catch(e){ setupText.textContent = ''; }
+  mask.hidden = false; copyBtn.focus();
+});
+helpLink.addEventListener('click', () => {
+  lastTrigger = helpLink;
+  sheetTitle.textContent = '疑难解答';
+  agentPane.hidden = true; helpPane.hidden = false; copyBtn.hidden = true;
+  mask.hidden = false; closeBtn.focus();
+});
+closeBtn.addEventListener('click', closeSheet);
+mask.addEventListener('click', e => { if(e.target === mask) closeSheet(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !mask.hidden) closeSheet(); });
+copyBtn.addEventListener('click', async () => {
+  const text = setupText.textContent;
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+    else throw new Error('fallback');
+  }catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(_){}
+    ta.remove();
+  }
+  copyBtn.textContent = '已复制';
+  setTimeout(() => { copyBtn.textContent = '复制'; }, 2000);
+});
+
+(async function init(){
+  try{
+    const s = await (await fetch('/api/status')).json();
+    $('#version').textContent = s.version || '';
+    savePath.textContent = savePath.title = s.out_dir || '';
+  }catch(e){}
+  refreshSummary();
+})();
+</script>
+</body>
+</html>
