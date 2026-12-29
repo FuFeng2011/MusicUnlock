@@ -362,5 +362,19 @@
     "requiresQqDb": false,
     "qqEkey": null,
     "requiresKugouDb": false
+  },
+  {
+    "id": "ncm_shift0",
+    "asset": "ncm_shift0__shift0.ncm",
+    "sourceName": "shift0.ncm",
+    "expectedName": "测试歌 - 歌手甲、歌手乙.flac",
+    "expectedExt": "flac",
+    "expectedKind": "ncm",
+    "expectedSha256": "517afac4220d3b59ba3a3a5ed3484a13800b8c32ffae5e0c623b2fced95b96de",
+    "expectedCover": "测试歌 - 歌手甲、歌手乙.cover.jpg",
+    "expectedError": null,
+    "requiresQqDb": false,
+    "qqEkey": null,
+    "requiresKugouDb": false
   }
 ]

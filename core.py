@@ -118,7 +118,14 @@ def ncm_decrypt(data: bytes):
     for i in range(len(audio)):
         j = (i + 1) & 0xFF
         out[i] = audio[i] ^ mask[j]
-    return bytes(out), _sniff_ext(bytes(out)), meta, cover
+    ext = _sniff_ext(bytes(out))
+    if sniff_audio(bytes(out)) is None:  # 新版 NCM 的密钥盒偏移为 0
+        shifted = bytearray(len(audio))
+        for i in range(len(audio)):
+            shifted[i] = audio[i] ^ mask[i & 0xFF]
+        if sniff_audio(bytes(shifted)) is not None:
+            out, ext = shifted, _sniff_ext(bytes(shifted))
+    return bytes(out), ext, meta, cover
 
 
 # ------------------------------------------------- KGM 新格式 (.kgm/.kgma/.vpr)

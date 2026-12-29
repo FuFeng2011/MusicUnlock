@@ -169,11 +169,15 @@ internal static class Ncm
             }
         }
 
-        byte[] outBuf = new byte[data.Length - pos];
-        for (int i = 0; i < outBuf.Length; i++)
+        int audioLen = data.Length - pos;
+        byte[] outBuf = new byte[audioLen];
+        for (int i = 0; i < audioLen; i++) outBuf[i] = (byte)(data[pos + i] ^ mask[(i + 1) & 0xFF]);
+        // Newer NetEase NCM files omit the +1 keybox offset. Verify by audio header, not by extension.
+        if (AudioSniffer.Sniff(outBuf) is null)
         {
-            int j = (i + 1) & 0xFF;
-            outBuf[i] = (byte)(data[pos + i] ^ mask[j]);
+            byte[] shifted = new byte[audioLen];
+            for (int i = 0; i < audioLen; i++) shifted[i] = (byte)(data[pos + i] ^ mask[i & 0xFF]);
+            if (AudioSniffer.Sniff(shifted) is not null) outBuf = shifted;
         }
         return new DecryptResult(outBuf, AudioSniffer.SniffOrMp3(outBuf), meta, cover);
     }
